@@ -47,3 +47,17 @@ RUN sudo apt-get update && sudo apt-get install -y python3 python3-pip \
     && sudo rm -rf /var/lib/apt/lists/*
 RUN pip3 install --break-system-packages awscli aws-sam-cli
 RUN /usr/local/bin/aws-iam-authenticator -h
+
+# Install GitHub CLI (gh) — explicitly, not relying on the upstream base
+# image. The base `actions-runner:latest` previously bundled gh; an upstream
+# rebuild dropped it, which broke world3-routerlink tag.yml's hotfix
+# compensating check (`gh api ...` -> exit 127 "gh: command not found").
+# Pin nothing extra: install the latest stable gh from the official apt repo.
+RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+      | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && sudo apt-get update && sudo apt-get install -y gh \
+    && sudo rm -rf /var/lib/apt/lists/* \
+    && gh --version

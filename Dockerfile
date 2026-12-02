@@ -1,4 +1,6 @@
-FROM ubuntu:25.10 as builder
+# Only downloads tools; an LTS release keeps apt-get working (25.10 reached end of
+# life in July 2026).
+FROM ubuntu:24.04 AS builder
 
 # Install required system packages and dependencies
 #ADD ./install_packages /install_packages
@@ -26,7 +28,11 @@ RUN curl -L https://get.helm.sh/helm-v3.7.1-linux-amd64.tar.gz | tar -xz && \
 RUN curl -L https://cd.apps.matrixlabs.org/download/argocd-linux-amd64  > /usr/bin/argocd && \
     chmod +x /usr/bin/argocd
 
-FROM ghcr.io/actions-runner-controller/actions-runner-controller/actions-runner:latest
+# Pinned runner version. GitHub makes an older runner update itself when a job
+# starts (about a minute per new runner pod, and an ephemeral pod is new for every
+# job), so bump this tag when GitHub releases a runner and rebuild. Tags:
+# https://github.com/actions/actions-runner-controller/pkgs/container/actions-runner-controller%2Factions-runner
+FROM ghcr.io/actions-runner-controller/actions-runner-controller/actions-runner:v2.338.2-ubuntu-24.04
 LABEL maintainer "lwnmengjing  <lwnmengjing@qq.com>"
 
 RUN sudo apt update -y && sudo apt-get install -y gettext wget && \
